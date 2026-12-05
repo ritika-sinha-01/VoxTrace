@@ -2,7 +2,7 @@
 
 **Candidate Name:** Ritika Sinha  
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCE10196  
-**GitHub Repository Link:** https://github.com/ritika-sinha-01/YubiSafe  
+**GitHub Repository Link:** https://github.com/ritika-sinha-01/VoxTrace  
 **Target Commit Hash:** PENDING until the final commit is created
 
 ## 1. Problem Definition

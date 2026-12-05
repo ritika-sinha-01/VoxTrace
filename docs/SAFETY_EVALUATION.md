@@ -1,4 +1,4 @@
-# YubiSafe safety evaluation
+# VoxTrace safety evaluation
 
 This note describes the behavior implemented in `src/`. It is a prototype evaluation, not a certification, a penetration test, or a production security review.
 

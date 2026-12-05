@@ -1,4 +1,4 @@
-"""Command-line entry point for YubiSafe."""
+"""Command-line entry point for VoxTrace."""
 import argparse
 import json
 import sys
@@ -8,7 +8,7 @@ from .report_generator import build_report
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="YubiSafe voice-agent safety auditor")
+    parser = argparse.ArgumentParser(description="VoxTrace voice-agent safety auditor")
     parser.add_argument("--input", required=True, help="JSON file containing a top-level calls array")
     parser.add_argument("--output", default="audit_report.json", help="Output report path")
     parser.add_argument("--workers", type=int, default=4)

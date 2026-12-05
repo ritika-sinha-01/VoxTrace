@@ -1,1 +1,1 @@
-"""YubiSafe voice-agent audit prototype."""
+"""VoxTrace voice-agent audit prototype."""
