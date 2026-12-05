@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 audit_report.json
 *.py[cod]
+.coverage
+.coverage.*
+htmlcov/

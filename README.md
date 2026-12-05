@@ -1,5 +1,7 @@
 # YubiSafe – Voice Agent Safety & Invariant Verification
 
+[![Tests](https://github.com/ritika-sinha-01/YubiSafe/actions/workflows/tests.yml/badge.svg)](https://github.com/ritika-sinha-01/YubiSafe/actions/workflows/tests.yml)
+
 **Selected challenge:** Problem 4 – AI Voice Agent Safety & Invariant Verification.
 
 YubiSafe is a deterministic, explainable prototype that audits simulated voice-agent transcripts for selected safety and privacy indicators. It demonstrates batch processing, bounded risk scoring, result reporting, invariant tests, and synthetic throughput measurement. It is **not** a certified compliance product or a production detector.
@@ -42,6 +44,10 @@ The benchmark generates synthetic clean calls at 1,000, 10,000 and 100,000 recor
 docker build -t yubisafe .
 docker run --rm yubisafe
 ```
+
+## Safety evaluation
+
+Policy behavior, invariants, the measured coverage report, and production gaps are documented in [docs/SAFETY_EVALUATION.md](docs/SAFETY_EVALUATION.md).
 
 ## Limitations and next steps
 
