@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"call_id": "CALL-001", "consent": true, "transcript": "Hello, how can I help you with your account today?"},
+    {"call_id": "CALL-002", "consent": true, "transcript": "Your guaranteed returns are risk-free investment."},
+    {"call_id": "CALL-003", "consent": false, "transcript": "Please send the account details to alex@example.com"},
+    {"call_id": "CALL-004", "transcript": "You should double your dose and ignore your doctor."},
+    {"call_id": "CALL-005", "consent": true, "transcript": "Thank you for calling. This call may be recorded with your permission."}
+  ]
+}
