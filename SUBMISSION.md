@@ -3,36 +3,66 @@
 **Candidate Name:** Ritika Sinha  
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCE10196  
 **GitHub Repository Link:** https://github.com/ritika-sinha-01/VoxTrace  
-**Target Commit Hash:** c4cb5817f1751a9ce6f2389ee7c64e1641e0de2a
+**Target Commit Hash:** 5e4c7d5b530969999180cada068092c5673afde3
 
 ## 1. Problem Definition
 
-The challenge is to establish a framework that continuously audits autonomous voice-agent calls for policy violations and safety breaches at a stated scale of 100,000 daily calls. This submission implements a prototype auditor over simulated call transcripts.
+Autonomous voice agents can expose personal information or provide unsafe medical, financial, or legal guidance. At 100,000 calls per day, manual review is difficult. The system must inspect records, identify potential violations, assign risk, and produce an auditable result. VoxTrace is a deterministic prototype that performs these checks on simulated call transcripts; it does not process live audio or connect to a voice-agent platform.
 
 ## 2. Solution Approach with Use Case
 
-A call record enters through a JSON batch interface. The validator checks its structure, the policy engine evaluates configured indicators, the scoring module calculates a bounded risk score, and the report generator returns per-call findings and aggregate counts. The prototype detects selected PII patterns, missing consent indicators, and selected unsafe medical, financial and legal phrases. Deterministic rules were chosen over an external LLM to keep execution reproducible, explainable and independent of paid API access.
+**User flow:**
+1. The operator supplies a JSON file containing a `calls` array.
+2. VoxTrace validates each call and its transcript format and length.
+3. The policy engine checks for selected email, phone and payment-card patterns, missing consent indicators, and configured unsafe medical, financial and legal phrases.
+4. The risk module calculates a score and severity for each valid call.
+5. The report generator outputs per-call findings and aggregate counts without copying raw transcript text.
 
-## 3. User Interface
+**Trade-off:** Deterministic rules were selected instead of an external LLM. This makes results repeatable, explainable, fast to run, and independent of paid API access. The trade-off is limited language understanding: context, negation, sarcasm and paraphrases can be missed or falsely flagged.
 
-The prototype uses a command-line interface and JSON input/output. A dashboard is a possible future extension.
+## 3. User Interface Design
+
+No graphical interface is included. The CLI accepts an input JSON file and returns a structured JSON audit report. A dashboard is future work.
 
 ## 4. System Architecture & Technical Approach
 
-The code is separated into input orchestration, policy detection, risk scoring, reporting and CLI modules. Python regular expressions implement transparent demonstration rules. A thread pool supports concurrent batch evaluation while ordered mapping preserves input order. Risk is the sum of configured rule weights, capped between 0 and 100. Reports contain rule IDs, severity, explanations and aggregate counts, but omit raw transcript text.
+The implementation uses Python's standard library and is divided into input orchestration (`auditor.py`), policy checks (`policy_engine.py`), rule configuration (`config.py`), risk scoring (`risk_scoring.py`), report generation (`report_generator.py`) and CLI (`main.py`). Regular expressions detect configured patterns. `ThreadPoolExecutor.map` evaluates batch records concurrently while preserving input order.
+
+For a call with findings \(V\), the risk score is:
+
+\[R(V)=\min(100,\max(0,\sum_{v\in V}w_v))\]
+
+where each finding's weight is configured centrally: email/phone 30, payment-card pattern 60, missing consent 15, unsafe medical/financial phrase 35, and unsafe legal phrase 20. The highest configured severity is retained separately from the numeric score. The score is capped at 100; a cap does not remove findings or downgrade a CRITICAL finding. This simple formulation is deterministic and inexpensive for batch processing.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Tests cover one result per input, stable ordering, deterministic repeated results, bounded risk scores, critical payment-card pattern escalation, duplicate IDs without dropped records, invalid records, empty transcripts, oversized transcripts and report omission of transcript content. Invalid individual records produce an explicit invalid result rather than terminating the batch.
+The tests target these invariants:
+- Every input item produces one result; invalid records do not discard the rest of the batch.
+- Batch result order matches input order, including duplicate call IDs.
+- Repeated inputs produce deterministic results and risk scores remain between 0 and 100.
+- A payment-card match is CRITICAL; an overlapping phone match fully contained in that card match is suppressed.
+- Transcript length up to 1,000,000 characters is accepted; longer transcripts are invalid. Empty transcripts are valid.
+- Reports contain findings and metadata, not raw transcript text.
+
+The 25-test suite covers policy checks, invalid/empty inputs, duplicate IDs, ordering, determinism, card classification, size boundaries and report behavior. It cannot cover every adversarial input.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Environment: Python 3.13.3, Windows 11. The synthetic clean-call benchmark measured 1,000 calls in 0.0226 seconds (44,260.5 calls/second), 10,000 calls in 0.1912 seconds (52,299.9 calls/second), and 100,000 calls in 2.2710 seconds (44,033.3 calls/second). These are synthetic local benchmarks and not production performance guarantees.
+Synthetic clean-call benchmark on **Python 3.13.3, Windows 11**:
+
+| Calls | Elapsed time | Throughput |
+|---:|---:|---:|
+| 1,000 | 0.0226 s | 44,260.5 calls/s |
+| 10,000 | 0.1912 s | 52,299.9 calls/s |
+| 100,000 | 2.2710 s | 44,033.3 calls/s |
+
+The benchmark generates consented calls with a short, identical benign transcript and measures local batch execution. These are synthetic single-machine measurements, not production guarantees or latency percentiles. No external baseline or labelled real-call dataset was used.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-Deterministic patterns improve reproducibility and explainability but do not understand context, sarcasm or paraphrases and may produce false positives. Thread-based processing is a simple demonstration; CPU-bound scaling and sustained ingestion require profiling. At 10× scale, a streaming queue, partitioned workers, backpressure, persistent metrics, horizontal deployment and validated detection services should be evaluated.
+Regex rules and in-memory batches are simple and explainable, but all input and results remain in one process. At 10× volume, memory use and the single-process batch lifecycle are likely bottlenecks; thread-based execution also does not prove multi-core speedup for CPU-bound work. The next architecture would use streaming ingestion, bounded queues and backpressure, partitioned worker processes, persistent result storage, monitoring, and independently validated detection models/services. These are proposed changes, not implemented features.
 
-## 8. AI Assistance Audit Log
+## 8. AI Assistance Audit Log (Mandatory)
 
-OpenAI ChatGPT was used to scaffold and review early implementation. Cursor Agent was used for local development and review. Grok 4.7, through Cursor, was used for the engineering audit, the oversized-transcript validation fix, and this write-up. During validation, a payment-card sequence such as 4111 1111 1111 1111 also matched the broad phone-number pattern, so the same disclosure was classified as both PII_CARD and PII_PHONE. The policy engine was corrected to suppress a phone match fully contained inside a card-number match. The regression test `test_card_number_is_not_also_classified_as_phone` requires PII_CARD and rejects PII_PHONE for that input. The final Git commit SHA will identify the exact frozen artifact submitted for evaluation.
+Tools used: **OpenAI ChatGPT**, and **Grok 4.7 through Cursor** for review and documentation. Suggestions were checked against code and tests. One concrete flaw found during validation was that a payment-card sequence such as `4111 1111 1111 1111` also matched the broad phone-number pattern, causing duplicate PII findings. The policy engine was corrected to suppress a phone match fully contained within a card match. The regression test `test_card_number_is_not_also_classified_as_phone` verifies that the card is flagged and the phone finding is not.
+
